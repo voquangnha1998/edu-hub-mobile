@@ -1,17 +1,23 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { RefObject } from 'react';
 import type {
   WebViewErrorEvent,
   WebViewHttpErrorEvent,
+  WebViewMessageEvent,
 } from 'react-native-webview/lib/WebViewTypes';
 import { WebView } from 'react-native-webview';
 
+import { injectedGoogleLoginBridge } from '../utils/injectedGoogleLoginBridge';
+
 type WebAppViewProps = {
+  onMessage: (event: WebViewMessageEvent) => void;
+  onReady: () => void;
   url: string;
+  webViewRef: RefObject<WebView | null>;
 };
 
-export function WebAppView({ url }: WebAppViewProps) {
-  const webViewRef = useRef<WebView>(null);
+export function WebAppView({ onMessage, onReady, url, webViewRef }: WebAppViewProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -22,6 +28,7 @@ export function WebAppView({ url }: WebAppViewProps) {
 
   function handleLoadEnd() {
     setIsLoading(false);
+    onReady();
   }
 
   function handleLoadError(event: WebViewErrorEvent) {
@@ -50,6 +57,8 @@ export function WebAppView({ url }: WebAppViewProps) {
         onHttpError={handleHttpError}
         onLoadEnd={handleLoadEnd}
         onLoadStart={handleLoadStart}
+        onMessage={onMessage}
+        injectedJavaScript={injectedGoogleLoginBridge}
         sharedCookiesEnabled
         thirdPartyCookiesEnabled
       />
