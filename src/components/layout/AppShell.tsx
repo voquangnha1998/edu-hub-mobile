@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import type { Edge } from 'react-native-safe-area-context';
 import type { WebView } from 'react-native-webview';
 import type { WebViewMessageEvent } from 'react-native-webview/lib/WebViewTypes';
 
@@ -16,6 +17,7 @@ import { parseWebViewToExpoMessage } from '../../features/web-app/utils/webViewI
 import { loadEnv } from '../../lib/env';
 
 const APP_NAME = 'AI Study Room Mobile';
+const SAFE_AREA_EDGES: Edge[] = ['top', 'right', 'bottom', 'left'];
 
 export function AppShell() {
   const webViewRef = useRef<WebView>(null);
@@ -37,7 +39,7 @@ export function AppShell() {
   return (
     <SafeAreaProvider>
       {env.isValid ? (
-        <SafeAreaView style={styles.fullScreen} edges={['top', 'bottom']}>
+        <SafeAreaView style={styles.fullScreen} edges={SAFE_AREA_EDGES}>
           <WebAppView
             onMessage={handleWebViewMessage}
             onReady={sessionBridge.syncCurrentSession}
@@ -66,7 +68,7 @@ export function AppShell() {
       ) : (
         <SafeAreaView
           style={[styles.configurationScreen, isDarkMode ? styles.containerDark : styles.containerLight]}
-          edges={['top', 'bottom']}
+          edges={SAFE_AREA_EDGES}
         >
           <View style={styles.content}>
             <Text style={[styles.title, isDarkMode ? styles.textDark : styles.textLight]}>

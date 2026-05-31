@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { RefObject } from 'react';
 import type {
@@ -8,6 +8,7 @@ import type {
 } from 'react-native-webview/lib/WebViewTypes';
 import { WebView } from 'react-native-webview';
 
+import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { injectedGoogleLoginBridge } from '../utils/injectedGoogleLoginBridge';
 
 type WebAppViewProps = {
@@ -18,8 +19,23 @@ type WebAppViewProps = {
 };
 
 export function WebAppView({ onMessage, onReady, url, webViewRef }: WebAppViewProps) {
+  const wasOfflineRef = useRef(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const { isOffline, isReachabilityKnown, refreshNetworkStatus } = useNetworkStatus();
+
+  useEffect(() => {
+    if (isOffline) {
+      wasOfflineRef.current = true;
+      setIsLoading(false);
+      return;
+    }
+
+    if (wasOfflineRef.current && isReachabilityKnown) {
+      wasOfflineRef.current = false;
+      reloadWebView();
+    }
+  }, [isOffline, isReachabilityKnown]);
 
   function handleLoadStart() {
     setIsLoading(true);
@@ -44,6 +60,20 @@ export function WebAppView({ onMessage, onReady, url, webViewRef }: WebAppViewPr
   function handleRetry() {
     setLoadError(null);
     setIsLoading(true);
+    reloadWebView();
+  }
+
+  async function handleOfflineRetry() {
+    const isOnline = await refreshNetworkStatus();
+
+    if (isOnline) {
+      setLoadError(null);
+      setIsLoading(true);
+      reloadWebView();
+    }
+  }
+
+  function reloadWebView() {
     webViewRef.current?.reload();
   }
 
@@ -59,11 +89,16 @@ export function WebAppView({ onMessage, onReady, url, webViewRef }: WebAppViewPr
         onLoadStart={handleLoadStart}
         onMessage={onMessage}
         injectedJavaScript={injectedGoogleLoginBridge}
+        pullToRefreshEnabled
+        refreshControlLightMode={false}
         sharedCookiesEnabled
         thirdPartyCookiesEnabled
       />
-      {loadError ? <ErrorScreen message={loadError} onRetry={handleRetry} url={url} /> : null}
-      {isLoading ? <LoadingOverlay /> : null}
+      {loadError && !isOffline ? (
+        <ErrorScreen message={loadError} onRetry={handleRetry} url={url} />
+      ) : null}
+      {isLoading && !isOffline ? <LoadingOverlay /> : null}
+      {isOffline ? <OfflineScreen onRetry={handleOfflineRetry} /> : null}
     </View>
   );
 }
@@ -101,6 +136,30 @@ function ErrorScreen({ message, onRetry, url }: ErrorScreenProps) {
   );
 }
 
+type OfflineScreenProps = {
+  onRetry: () => void;
+};
+
+function OfflineScreen({ onRetry }: OfflineScreenProps) {
+  return (
+    <View style={styles.offlineScreen}>
+      <View style={styles.errorContent}>
+        <Text style={styles.errorTitle}>You are offline</Text>
+        <Text style={styles.errorMessage}>
+          Check your internet connection and try again.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onRetry}
+          style={({ pressed }) => [styles.retryButton, pressed ? styles.retryButtonPressed : null]}
+        >
+          <Text style={styles.retryButtonText}>Retry</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -125,6 +184,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 0,
     top: 0,
+    zIndex: 1,
   },
   errorTitle: {
     color: '#0F172A',
@@ -147,6 +207,19 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 0,
     top: 0,
+    zIndex: 1,
+  },
+  offlineScreen: {
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    bottom: 0,
+    justifyContent: 'center',
+    left: 0,
+    padding: 24,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    zIndex: 2,
   },
   retryButton: {
     alignItems: 'center',
