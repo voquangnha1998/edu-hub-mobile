@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { RefObject } from 'react';
 import type {
   WebViewErrorEvent,
@@ -23,6 +23,32 @@ export function WebAppView({ onMessage, onReady, url, webViewRef }: WebAppViewPr
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const { isOffline, isReachabilityKnown, refreshNetworkStatus } = useNetworkStatus();
+
+  useEffect(() => {
+    const showEventName = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEventName = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSubscription = Keyboard.addListener(showEventName, (event) => {
+      webViewRef.current?.injectJavaScript(
+        createNativeKeyboardStateScript({
+          height: event.endCoordinates.height,
+          isOpen: true,
+        })
+      );
+    });
+    const hideSubscription = Keyboard.addListener(hideEventName, () => {
+      webViewRef.current?.injectJavaScript(
+        createNativeKeyboardStateScript({
+          height: 0,
+          isOpen: false,
+        })
+      );
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, [webViewRef]);
 
   useEffect(() => {
     if (isOffline) {
@@ -89,6 +115,11 @@ export function WebAppView({ onMessage, onReady, url, webViewRef }: WebAppViewPr
         onLoadStart={handleLoadStart}
         onMessage={onMessage}
         injectedJavaScript={injectedGoogleLoginBridge}
+        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="never"
+        keyboardDisplayRequiresUserAction={false}
+        nestedScrollEnabled
+        overScrollMode="never"
         pullToRefreshEnabled
         refreshControlLightMode={false}
         sharedCookiesEnabled
@@ -101,6 +132,55 @@ export function WebAppView({ onMessage, onReady, url, webViewRef }: WebAppViewPr
       {isOffline ? <OfflineScreen onRetry={handleOfflineRetry} /> : null}
     </View>
   );
+}
+
+function createNativeKeyboardStateScript(params: { height: number; isOpen: boolean }) {
+  return `
+(function () {
+  var root = document.documentElement;
+  var height = ${JSON.stringify(Math.max(0, Math.round(params.height)))};
+  var isOpen = ${JSON.stringify(params.isOpen)};
+  var viewport = window.visualViewport;
+  var offsetTop = viewport && typeof viewport.offsetTop === 'number'
+    ? viewport.offsetTop
+    : 0;
+
+  root.classList.toggle('app-native-keyboard-open', isOpen);
+  root.classList.toggle('app-keyboard-open', isOpen);
+
+  if (isOpen) {
+    root.style.setProperty('--app-keyboard-inset', height + 'px');
+    root.style.setProperty('--app-viewport-offset-top', offsetTop + 'px');
+    window.setTimeout(function () {
+      var nextOffsetTop = viewport && typeof viewport.offsetTop === 'number'
+        ? viewport.offsetTop
+        : 0;
+      var activeElement = document.activeElement;
+      root.style.setProperty('--app-viewport-offset-top', nextOffsetTop + 'px');
+      if (
+        activeElement &&
+        (
+          activeElement.tagName === 'INPUT' ||
+          activeElement.tagName === 'TEXTAREA' ||
+          activeElement.tagName === 'SELECT' ||
+          activeElement.getAttribute('contenteditable') === 'true'
+        )
+      ) {
+        activeElement.scrollIntoView({
+          block: 'center',
+          inline: 'nearest',
+          behavior: 'smooth'
+        });
+      }
+    }, 80);
+  } else {
+    root.classList.remove('app-native-keyboard-open');
+    root.style.removeProperty('--app-keyboard-inset');
+    root.style.removeProperty('--app-viewport-offset-top');
+  }
+})();
+true;
+`;
 }
 
 function LoadingOverlay() {

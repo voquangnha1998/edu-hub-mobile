@@ -17,7 +17,7 @@ import { parseWebViewToExpoMessage } from '../../features/web-app/utils/webViewI
 import { loadEnv } from '../../lib/env';
 
 const APP_NAME = 'AI Study Room Mobile';
-const SAFE_AREA_EDGES: Edge[] = ['top', 'right', 'bottom', 'left'];
+const SAFE_AREA_EDGES: Edge[] = ['top', 'right', 'left'];
 
 export function AppShell() {
   const webViewRef = useRef<WebView>(null);
@@ -106,6 +106,7 @@ const styles = StyleSheet.create({
   fullScreen: {
     backgroundColor: '#FFFFFF',
     flex: 1,
+    overflow: 'hidden',
   },
   authOverlay: {
     left: 16,

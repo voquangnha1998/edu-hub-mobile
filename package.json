@@ -22,10 +22,10 @@
     "typescript": "~5.9.2"
   },
   "scripts": {
-    "start": "expo start",
-    "start:lan": "expo start --lan",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "start": "node scripts/start-expo-with-web-url.js start",
+    "start:lan": "node scripts/start-expo-with-web-url.js start --lan",
+    "android": "node scripts/start-expo-with-web-url.js start --android",
+    "ios": "node scripts/start-expo-with-web-url.js start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit"
   },
