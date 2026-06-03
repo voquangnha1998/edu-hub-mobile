@@ -15,12 +15,16 @@
       "buildNumber": "1",
       "supportsTablet": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "AI Study Room uses the camera so you can share live video in study rooms."
       }
     },
     "android": {
       "package": "com.aistudyroom.mobile",
       "versionCode": 1,
+      "permissions": [
+        "CAMERA"
+      ],
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",

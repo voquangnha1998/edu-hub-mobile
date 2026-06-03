@@ -109,6 +109,9 @@ export function WebAppView({ onMessage, onReady, url, webViewRef }: WebAppViewPr
         ref={webViewRef}
         source={{ uri: url }}
         style={styles.webView}
+        allowsInlineMediaPlayback
+        mediaCapturePermissionGrantType="prompt"
+        mediaPlaybackRequiresUserAction={false}
         onError={handleLoadError}
         onHttpError={handleHttpError}
         onLoadEnd={handleLoadEnd}
