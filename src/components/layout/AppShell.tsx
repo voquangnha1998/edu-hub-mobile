@@ -78,7 +78,7 @@ export function AppShell() {
           </View>
         </SafeAreaView>
       )}
-      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
+      <StatusBar backgroundColor="#FFFFFF" style="dark" />
     </SafeAreaProvider>
   );
 }
